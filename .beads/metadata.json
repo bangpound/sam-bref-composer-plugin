@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "sam_bref_bridge",
+  "project_id": "29e7ac7e-9380-43c2-8d68-9c84abde62be"
+}
