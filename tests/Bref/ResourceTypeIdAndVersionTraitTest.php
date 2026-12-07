@@ -10,28 +10,12 @@ use PHPUnit\Framework\TestCase;
 #[CoversTrait(ResourceTypeIdAndVersionTrait::class)]
 class ResourceTypeIdAndVersionTraitTest extends TestCase
 {
-    private $classWithTrait;
-
-    protected function setUp(): void
-    {
-        $this->classWithTrait = new class {
-            use ResourceTypeIdAndVersionTrait;
-
-            public array $data;
-
-            public function __construct(array $data = [])
-            {
-                $this->data = $data;
-            }
-        };
-    }
-
     /**
      * Test getResourceType when resource_type is present in data.
      */
     public function testGetResourceTypeWhenResourceTypeExists(): void
     {
-        $instance = new $this->classWithTrait(['resource_type' => 'custom_type']);
+        $instance = new ResourceTypeIdAndVersionFixture(['resource_type' => 'custom_type']);
         $this->assertSame('custom_type', $instance->getResourceType());
     }
 
@@ -40,7 +24,7 @@ class ResourceTypeIdAndVersionTraitTest extends TestCase
      */
     public function testGetResourceTypeWhenResourceTypeDoesNotExist(): void
     {
-        $instance = new $this->classWithTrait([]);
+        $instance = new ResourceTypeIdAndVersionFixture([]);
         $this->assertSame('layer', $instance->getResourceType());
     }
 
@@ -49,7 +33,7 @@ class ResourceTypeIdAndVersionTraitTest extends TestCase
      */
     public function testGetResourceIdWhenResourceIdExists(): void
     {
-        $instance = new $this->classWithTrait(['resource_id' => '12345']);
+        $instance = new ResourceTypeIdAndVersionFixture(['resource_id' => '12345']);
         $this->assertSame('12345', $instance->getResourceId());
     }
 
@@ -58,7 +42,7 @@ class ResourceTypeIdAndVersionTraitTest extends TestCase
      */
     public function testGetResourceIdWhenResourceIdDoesNotExist(): void
     {
-        $instance = new $this->classWithTrait([]);
+        $instance = new ResourceTypeIdAndVersionFixture([]);
         $this->assertNull($instance->getResourceId());
     }
 
@@ -67,7 +51,7 @@ class ResourceTypeIdAndVersionTraitTest extends TestCase
      */
     public function testGetResourceVersionWhenResourceVersionExists(): void
     {
-        $instance = new $this->classWithTrait(['resource_version' => '1.0.0']);
+        $instance = new ResourceTypeIdAndVersionFixture(['resource_version' => '1.0.0']);
         $this->assertSame('1.0.0', $instance->getResourceVersion());
     }
 
@@ -76,7 +60,7 @@ class ResourceTypeIdAndVersionTraitTest extends TestCase
      */
     public function testGetResourceVersionWhenResourceVersionDoesNotExist(): void
     {
-        $instance = new $this->classWithTrait([]);
+        $instance = new ResourceTypeIdAndVersionFixture([]);
         $this->assertNull($instance->getResourceVersion());
     }
 
@@ -85,7 +69,7 @@ class ResourceTypeIdAndVersionTraitTest extends TestCase
      */
     public function testWithResourceVersionCreatesNewInstance(): void
     {
-        $originalInstance = new $this->classWithTrait(['resource_version' => '1.0.0']);
+        $originalInstance = new ResourceTypeIdAndVersionFixture(['resource_version' => '1.0.0']);
         $newInstance = $originalInstance->withResourceVersion('2.0.0');
 
         $this->assertSame('2.0.0', $newInstance->getResourceVersion());
@@ -97,7 +81,7 @@ class ResourceTypeIdAndVersionTraitTest extends TestCase
      */
     public function testWithResourceVersionDoesNotMutateOriginalInstance(): void
     {
-        $originalInstance = new $this->classWithTrait(['resource_id' => '12345', 'resource_version' => '1.0.0']);
+        $originalInstance = new ResourceTypeIdAndVersionFixture(['resource_id' => '12345', 'resource_version' => '1.0.0']);
         $newInstance = $originalInstance->withResourceVersion('2.0.0');
 
         $this->assertSame('1.0.0', $originalInstance->getResourceVersion());
