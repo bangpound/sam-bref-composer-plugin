@@ -126,3 +126,39 @@ bd prime                # Refresh Beads context
 
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
+
+## Git Workflow
+
+- Never commit directly to `main`. Every change goes on a feature branch and lands through a pull request (`gh pr create`).
+- This is standing permission to create branches, commit to them, push them, and open PRs. It does not cover merging: leave that to a human.
+- Existing history on `main` is accepted as-is; the rule applies to new commits only.
+
+## Build & Test
+
+PHP (composer + PHPUnit 12). The user's global "uv only" rules apply to Python; this project has no Python.
+
+```bash
+composer install
+vendor/bin/phpunit                                   # full suite
+vendor/bin/phpunit tests/Bref/LambdaLayerVersionArnTest.php   # one file
+vendor/bin/phpunit --filter testParseValidArnString           # one test
+```
+
+`phpunit.xml` is strict: every test class needs coverage metadata (`#[CoversClass(...)]`), and risky tests, warnings, PHPUnit deprecations, and output during tests all fail the run.
+
+## Architecture Overview
+
+A Composer plugin (`bangpound/sam-bref-composer-plugin`, namespace `Bangpound\Bref\Bridge\`) that helps AWS SAM projects reference [Bref](https://bref.sh) Lambda layer ARNs. Bref publishes layer versions per region in `layers.json` inside the `bref/bref` package; commands read it via `Composer\InstalledVersions::getInstallPath('bref/bref')`, so `bref/bref` must be installed in the *host* project.
+
+Two entry points expose the commands:
+- **Composer plugin**: `Composer\Plugin` (registered via `extra.class`) advertises `Composer\CommandProvider`, which currently registers only `bref:layers:arn` (`composer bref:layers:arn`).
+- **Standalone `bin/sam-bref`** (untracked): a Symfony Runtime script registering `bref:layers` and `bref:layers:arn`. Requires `symfony/runtime`, which is not in `composer.json`.
+
+Commands (`src/Command/`):
+- `bref:layers:arn` — prints a Bref layer ARN (hard-coded Bref account `534081306603`); `interact()` prompts for architecture / PHP version / region (default region from the AWS SDK) and looks up the version in `layers.json`.
+- `bref:layers` (untracked) — rewrites the `PhpLayer`, `PhpFpmLayer`, `ConsoleLayer` parameter defaults in the project's `template.yaml` to the latest versions from `layers.json`, via string replacement on the raw YAML. Uses `symfony/yaml` and `#[Autowire]` from symfony/dependency-injection, neither of which is a declared dependency.
+- `app:phpinfo` (untracked) — prints `phpinfo()`; not wired into either entry point.
+
+ARN model (`src/Bref/`): `LambdaLayerVersionArn` extends `Aws\Arn\Arn` and uses `ResourceTypeIdAndVersionTrait` to split the `resource` segment (`layer:<name>:<version>`) into type/id/version; `withResourceVersion()` returns a new instance, and `__toString()` rebuilds the resource segment. Only this layer is unit-tested.
+
+Current state: `bin/`, `composer.lock`, `template.yaml` (empty), `BrefLayersCommand.php`, and `PhpinfoCommand.php` are untracked; `Plugin::activate/deactivate/uninstall` are empty stubs.
