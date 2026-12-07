@@ -41,5 +41,6 @@
         "cs-fix": "php-cs-fixer fix",
         "analyse": "phpstan analyse --memory-limit=2G --no-progress",
         "test": "phpunit"
-    }
+    },
+    "license": ["MIT"]
 }
