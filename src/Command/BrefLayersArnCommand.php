@@ -3,6 +3,7 @@
 namespace Bangpound\Bref\Bridge\Command;
 
 use Aws\Sdk;
+use Bangpound\Bref\Bridge\Bref\BrefLayers;
 use Composer\InstalledVersions;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -38,8 +39,10 @@ class BrefLayersArnCommand extends BaseCommand
     {
         $io = new SymfonyStyle($input, $output);
 
-        $path = InstalledVersions::getInstallPath('bref/bref');
-        $layers = json_decode(file_get_contents($path . '/layers.json'), true);
+        $layers = BrefLayers::load(
+            InstalledVersions::getInstallPath('bref/bref')
+                ?? throw new \RuntimeException('Package bref/bref has no install path.'),
+        );
 
         $layer = $input->getArgument('layer');
         if ($input->getOption('console') && !$input->getArgument('layer')) {
@@ -49,7 +52,7 @@ class BrefLayersArnCommand extends BaseCommand
 
         if (!$input->getArgument('layer')) {
             $versions = array_filter(array_values(array_unique(array_filter(array_map(function ($layer) {
-                return preg_replace('#^(?:arm-)?php-(\d+)(?:-fpm)?$#', '$1', $layer);
+                return preg_replace('#^(?:arm-)?php-(\d+)(?:-fpm)?$#', '$1', (string) $layer);
             }, array_keys($layers))))), function ($version) {
                 return $version !== 'console';
             });

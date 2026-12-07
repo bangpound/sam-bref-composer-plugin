@@ -4,29 +4,33 @@ namespace Bangpound\Bref\Bridge\Bref;
 
 trait ResourceTypeIdAndVersionTrait
 {
-    public function getResourceType()
+    public function getResourceType(): string
     {
         return $this->data['resource_type'] ?? 'layer';
     }
 
-    public function getResourceId()
+    public function getResourceId(): ?string
     {
         return $this->data['resource_id'] ?? null;
     }
 
-    public function getResourceVersion()
+    public function getResourceVersion(): ?string
     {
         return $this->data['resource_version'] ?? null;
     }
 
-    public function withResourceVersion($version)
+    public function withResourceVersion(string $version): static
     {
         $data = $this->data;
         $data['resource_version'] = $version;
         return new static($data);
     }
 
-    protected static function parseResourceTypeIdAndVersion(array $data)
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    protected static function parseResourceTypeIdAndVersion(array $data): array
     {
         $resourceData = preg_split("/[\/:]/", $data['resource'], 3);
         $data['resource_type'] = $resourceData[0] ?? null;

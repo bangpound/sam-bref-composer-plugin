@@ -15,12 +15,11 @@ class LambdaLayerVersionArnTest extends TestCase
     /**
      * Test that parse method correctly parses a valid Lambda Layer ARN string.
      */
-    public function testParseValidArnString()
+    public function testParseValidArnString(): void
     {
         $arnString = 'arn:aws:lambda:us-east-1:123456789012:layer:my-layer:1';
         $parsed = LambdaLayerVersionArn::parse($arnString);
 
-        $this->assertIsArray($parsed);
         $this->assertArrayHasKey('partition', $parsed);
         $this->assertArrayHasKey('service', $parsed);
         $this->assertArrayHasKey('region', $parsed);
@@ -37,7 +36,7 @@ class LambdaLayerVersionArnTest extends TestCase
     /**
      * Test that parse method correctly extracts resource type, ID, and version.
      */
-    public function testParseResourceTypeIdAndVersion()
+    public function testParseResourceTypeIdAndVersion(): void
     {
         $arnString = 'arn:aws:lambda:us-east-1:123456789012:layer:my-layer:1';
         $parsed = LambdaLayerVersionArn::parse($arnString);
@@ -54,7 +53,7 @@ class LambdaLayerVersionArnTest extends TestCase
     /**
      * Test that __toString correctly formats the Lambda Layer ARN as expected.
      */
-    public function testToStringReturnsCorrectArnFormat()
+    public function testToStringReturnsCorrectArnFormat(): void
     {
         $arn = new LambdaLayerVersionArn([
             'arn' => 'arn',
