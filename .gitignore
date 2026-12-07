@@ -6,3 +6,6 @@
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+/.php-cs-fixer.cache
+/.phpunit.cache/
+/composer.lock

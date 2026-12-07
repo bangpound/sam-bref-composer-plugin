@@ -18,11 +18,14 @@
         }
     ],
     "require": {
+        "php": ">=8.3",
         "composer-plugin-api": "^2.6",
         "aws/aws-sdk-php": "^3.342"
     },
     "require-dev": {
         "composer/composer": "^2.8",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^12.1"
     },
     "config": {
@@ -30,5 +33,13 @@
     },
     "extra": {
         "class": "Bangpound\\Bref\\Bridge\\Composer\\Plugin"
+    },
+    "description": "Composer plugin and console commands for referencing Bref Lambda layer ARNs in AWS SAM templates",
+    "scripts": {
+        "lint": "git ls-files -z '*.php' | xargs -0 -n1 php -l",
+        "cs": "php-cs-fixer check --diff",
+        "cs-fix": "php-cs-fixer fix",
+        "analyse": "phpstan analyse --memory-limit=2G --no-progress",
+        "test": "phpunit"
     }
 }

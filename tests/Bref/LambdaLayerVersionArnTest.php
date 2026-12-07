@@ -69,6 +69,6 @@ class LambdaLayerVersionArnTest extends TestCase
         ]);
 
         $expectedString = 'arn:aws:lambda:us-east-1:123456789012:layer:my-layer:1';
-        $this->assertEquals($expectedString, (string)$arn);
+        $this->assertEquals($expectedString, (string) $arn);
     }
 }
