@@ -132,17 +132,23 @@ bd prime                # Refresh Beads context
 - Never commit directly to `main`. Every change goes on a feature branch and lands through a pull request (`gh pr create`).
 - This is standing permission to create branches, commit to them, push them, and open PRs. It does not cover merging: leave that to a human.
 - Existing history on `main` is accepted as-is; the rule applies to new commits only.
+- After opening a PR, keep monitoring it (CI status, review comments, merge/close state) and respond to failures and feedback rather than handing off immediately.
 
 ## Build & Test
 
 PHP (composer + PHPUnit 12). The user's global "uv only" rules apply to Python; this project has no Python.
 
 ```bash
-composer install
-vendor/bin/phpunit                                   # full suite
-vendor/bin/phpunit tests/Bref/LambdaLayerVersionArnTest.php   # one file
-vendor/bin/phpunit --filter testParseValidArnString           # one test
+composer update          # no composer.lock is committed (library); CI resolves fresh
+composer test            # PHPUnit; one file: vendor/bin/phpunit tests/Bref/LambdaLayerVersionArnTest.php
+                         # one test: vendor/bin/phpunit --filter testParseValidArnString
+composer lint            # php -l on every tracked *.php file
+composer cs              # PHP-CS-Fixer dry run (@PER-CS); `composer cs-fix` to apply
+composer analyse         # PHPStan level 5 (needs --memory-limit=2G, already in the script)
+composer validate
 ```
+
+CI (`.github/workflows/ci.yml`) runs validate/lint/cs/analyse on PHP 8.3 and PHPUnit on 8.3–8.5 for every PR and push to `main`. Known PHPStan findings are frozen in `phpstan-baseline.neon`; fix them rather than adding to it. PHP-CS-Fixer refuses to run on PHP 8.6 (the local default); run it in a container, e.g. `docker run --rm -v "$PWD":/app -w /app php:8.4-cli vendor/bin/php-cs-fixer check --diff`.
 
 `phpunit.xml` is strict: every test class needs coverage metadata (`#[CoversClass(...)]`), and risky tests, warnings, PHPUnit deprecations, and output during tests all fail the run.
 
