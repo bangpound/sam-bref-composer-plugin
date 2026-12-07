@@ -145,7 +145,7 @@ composer test            # PHPUnit; one file: vendor/bin/phpunit tests/Bref/Lamb
 composer lint            # php -l on every tracked *.php file
 composer cs              # PHP-CS-Fixer dry run (@PER-CS); `composer cs-fix` to apply
 composer analyse         # PHPStan level 5 (needs --memory-limit=2G, already in the script)
-composer validate
+composer validate --strict
 ```
 
 CI (`.github/workflows/ci.yml`) runs validate/lint/cs/analyse on PHP 8.3 and PHPUnit on 8.3–8.5 for every PR and push to `main`. Known PHPStan findings are frozen in `phpstan-baseline.neon`; fix them rather than adding to it. PHP-CS-Fixer refuses to run on PHP 8.6 (the local default); run it in a container, e.g. `docker run --rm -v "$PWD":/app -w /app php:8.4-cli vendor/bin/php-cs-fixer check --diff`.

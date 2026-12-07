@@ -23,7 +23,7 @@ jobs:
           php-version: '8.3'
           coverage: none
           tools: composer:v2
-      - run: composer validate
+      - run: composer validate --strict
       - run: composer update --no-interaction --no-progress --prefer-dist
       - run: composer lint
       - run: composer cs
