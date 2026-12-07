@@ -14,7 +14,7 @@ class LambdaLayerVersionArn extends Arn implements ArnInterface
 
     /**
      * @param string $string
-     * @return array<string, mixed>
+     * @return array<string, string|null>
      */
     public static function parse($string): array
     {

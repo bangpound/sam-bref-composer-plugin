@@ -27,12 +27,12 @@ trait ResourceTypeIdAndVersionTrait
     }
 
     /**
-     * @param array<string, mixed> $data
-     * @return array<string, mixed>
+     * @param array<string, string|null> $data
+     * @return array<string, string|null>
      */
     protected static function parseResourceTypeIdAndVersion(array $data): array
     {
-        $resourceData = preg_split("/[\/:]/", $data['resource'], 3);
+        $resourceData = preg_split("/[\/:]/", $data['resource'] ?? '', 3) ?: [];
         $data['resource_type'] = $resourceData[0] ?? null;
         $data['resource_id'] = $resourceData[1] ?? null;
         $data['resource_version'] = $resourceData[2] ?? null;
