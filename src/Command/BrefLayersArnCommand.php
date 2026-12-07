@@ -28,8 +28,8 @@ class BrefLayersArnCommand extends BaseCommand
             ->addOption('region', 'r', InputOption::VALUE_REQUIRED)
             ->addOption('fpm', null, InputOption::VALUE_NONE)
             ->addOption('console', null, InputOption::VALUE_NONE)
-            ->addArgument('layer', null, InputArgument::REQUIRED)
-            ->addArgument('version', null, InputArgument::REQUIRED)
+            ->addArgument('layer', InputArgument::REQUIRED)
+            ->addArgument('version', InputArgument::REQUIRED)
             ->addOption('all')
         ;
     }
