@@ -7,6 +7,8 @@ use Bangpound\Bref\Bridge\Bref\BrefLayers;
 use Composer\InstalledVersions;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidArgumentException;
+use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -44,42 +46,45 @@ class BrefLayersArnCommand extends BaseCommand
                 ?? throw new \RuntimeException('Package bref/bref has no install path.'),
         );
 
-        $layer = $input->getArgument('layer');
-        if ($input->getOption('console') && !$input->getArgument('layer')) {
+        $layer = self::optionalString($input->getArgument('layer'));
+        if ($layer === null && $input->getOption('console')) {
             $layer = 'console';
             $input->setArgument('layer', $layer);
         }
 
-        if (!$input->getArgument('layer')) {
-            $versions = array_filter(array_values(array_unique(array_filter(array_map(function ($layer) {
-                return preg_replace('#^(?:arm-)?php-(\d+)(?:-fpm)?$#', '$1', (string) $layer);
-            }, array_keys($layers))))), function ($version) {
-                return $version !== 'console';
-            });
+        if ($layer === null) {
+            $versions = array_filter(array_values(array_unique(array_filter(array_map(
+                static fn(string $name): string => preg_replace('#^(?:arm-)?php-(\d+)(?:-fpm)?$#', '$1', $name) ?? $name,
+                array_keys($layers),
+            )))), static fn(string $version): bool => $version !== 'console');
 
-            $architectures = ['arm64', 'x86_64'];
-            if (!$input->getOption('architecture')) {
-                $input->setOption('architecture', $io->choice('Select the arch', $architectures, 'x86_64'));
+            $architecture = self::optionalString($input->getOption('architecture'));
+            if ($architecture === null) {
+                $architecture = self::answer($io->choice('Select the arch', ['arm64', 'x86_64'], 'x86_64'));
+                $input->setOption('architecture', $architecture);
             }
-            $layer = $input->getOption('architecture') === 'arm64' ? 'arm-' : '';
+            $layer = $architecture === 'arm64' ? 'arm-' : '';
             $layer .= 'php-';
-            $layer .= $io->choice('Select the PHP version', $versions, default: '83');
+            $layer .= self::answer($io->choice('Select the PHP version', $versions, default: '83'));
             $layer .= $input->getOption('fpm') ? '-fpm' : '';
             $input->setArgument('layer', $layer);
         }
 
-        if (!$input->getOption('region')) {
-            $regions = array_unique(array_merge(...array_map(function ($layer) {
-                return array_keys($layer);
-            }, array_values($layers))));
+        $region = self::optionalString($input->getOption('region'));
+        if ($region === null) {
+            $regions = array_unique(array_merge(...array_map(
+                static fn(array $regions): array => array_keys($regions),
+                array_values($layers),
+            )));
 
             $defaultRegion = $this->sdk->createSts()->getRegion();
 
-            $input->setOption('region', $io->choice('Select the region', $regions, default: $defaultRegion));
+            $region = self::answer($io->choice('Select the region', $regions, default: $defaultRegion));
+            $input->setOption('region', $region);
         }
 
-        if (!$input->getArgument('version')) {
-            $input->setArgument('version', $layers[$layer][$input->getOption('region')]);
+        if (self::optionalString($input->getArgument('version')) === null) {
+            $input->setArgument('version', $layers[$layer][$region]);
         }
     }
 
@@ -87,15 +92,35 @@ class BrefLayersArnCommand extends BaseCommand
     {
         $io = new SymfonyStyle($input, $output);
 
+        $region = self::optionalString($input->getOption('region'))
+            ?? throw new InvalidOptionException('The "--region" option is required.');
+        $layer = self::optionalString($input->getArgument('layer'))
+            ?? throw new InvalidArgumentException('The "layer" argument is required.');
+        $version = self::optionalString($input->getArgument('version'))
+            ?? throw new InvalidArgumentException('The "version" argument is required.');
+
         $io->writeln(implode(':', [
             'arn' => 'arn',
             'partition' => 'aws',
             'service' => 'lambda',
-            'region' => $input->getOption('region'),
+            'region' => $region,
             'account_id' => '534081306603',
-            'resource' => 'layer:' . $input->getArgument('layer') . ':' . $input->getArgument('version'),
+            'resource' => 'layer:' . $layer . ':' . $version,
         ]));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Console input values are untyped; treat anything but a non-empty string as "not given".
+     */
+    private static function optionalString(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private static function answer(mixed $answer): string
+    {
+        return is_string($answer) ? $answer : throw new \UnexpectedValueException('Expected a string answer.');
     }
 }

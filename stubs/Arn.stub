@@ -1,0 +1,30 @@
+<?php
+
+namespace Aws\Arn;
+
+/**
+ * Types for the untyped aws/aws-sdk-php Arn base class, as implemented in
+ * vendor/aws/aws-sdk-php/src/Arn/Arn.php. Used by PHPStan only.
+ */
+class Arn
+{
+    /** @var array<string, string|null> */
+    protected $data;
+
+    /** @var string|null */
+    protected $string;
+
+    /**
+     * @param string $string
+     * @return array<string, string|null>
+     */
+    public static function parse($string) {}
+
+    /**
+     * @param string|array<string, string|null> $data
+     */
+    public function __construct($data) {}
+
+    /** @return string */
+    public function __toString() {}
+}

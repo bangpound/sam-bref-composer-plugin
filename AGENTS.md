@@ -144,11 +144,11 @@ composer test            # PHPUnit; one file: vendor/bin/phpunit tests/Bref/Lamb
                          # one test: vendor/bin/phpunit --filter testParseValidArnString
 composer lint            # php -l on every tracked *.php file
 composer cs              # PHP-CS-Fixer dry run (@PER-CS); `composer cs-fix` to apply
-composer analyse         # PHPStan level 8 (needs --memory-limit=2G, already in the script)
+composer analyse         # PHPStan level max (needs --memory-limit=2G, already in the script)
 composer validate --strict
 ```
 
-CI (`.github/workflows/ci.yml`) runs validate/lint/cs/analyse on PHP 8.3 and PHPUnit on 8.3–8.5 for every PR and push to `main`. There is no PHPStan baseline: fix findings instead of suppressing them. PHP-CS-Fixer refuses to run on PHP 8.6 (the local default); run it in a container, e.g. `docker run --rm -v "$PWD":/app -w /app php:8.4-cli vendor/bin/php-cs-fixer check --diff`.
+CI (`.github/workflows/ci.yml`) runs validate/lint/cs/analyse on PHP 8.3 and PHPUnit on 8.3–8.5 for every PR and push to `main`. There is no PHPStan baseline: fix findings instead of suppressing them. Types for the untyped `Aws\Arn\Arn` parent live in `stubs/Arn.stub` (analysis only); keep it in sync with the SDK source. `bref/bref` is a dev dependency so command tests can read its real `layers.json`. PHP-CS-Fixer refuses to run on PHP 8.6 (the local default); run it in a container, e.g. `docker run --rm -v "$PWD":/app -w /app php:8.4-cli vendor/bin/php-cs-fixer check --diff`.
 
 `phpunit.xml` is strict: every test class needs coverage metadata (`#[CoversClass(...)]`), and risky tests, warnings, PHPUnit deprecations, and output during tests all fail the run.
 

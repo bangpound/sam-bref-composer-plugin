@@ -12,7 +12,7 @@ final class ResourceTypeIdAndVersionFixture
     use ResourceTypeIdAndVersionTrait;
 
     /**
-     * @param array<string, mixed> $data
+     * @param array<string, string|null> $data
      */
     public function __construct(public array $data = []) {}
 }

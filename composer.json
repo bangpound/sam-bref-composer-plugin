@@ -23,6 +23,7 @@
         "aws/aws-sdk-php": "^3.342"
     },
     "require-dev": {
+        "bref/bref": "^3.0",
         "composer/composer": "^2.8",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/phpstan": "^2.4",
