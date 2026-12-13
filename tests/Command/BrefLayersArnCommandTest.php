@@ -9,6 +9,7 @@ use Composer\InstalledVersions;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -100,6 +101,96 @@ class BrefLayersArnCommandTest extends TestCase
         );
     }
 
+    public function testInteractiveFpmPromptsResolveToBaseLayerAndExplainRuntime(): void
+    {
+        $this->tester->setInputs(['arm64', '84']);
+        $this->tester->execute(['--fpm' => true, '--region' => 'us-east-1'], ['capture_stderr_separately' => true]);
+
+        $this->assertSame(
+            'arn:aws:lambda:us-east-1:534081306603:layer:arm-php-84:' . self::layerVersion('arm-php-84', 'us-east-1'),
+            self::lastLine($this->tester->getDisplay()),
+        );
+        $this->assertStringContainsString('BREF_RUNTIME=Bref\FpmRuntime\Main', self::flatten($this->tester->getErrorOutput()));
+    }
+
+    public function testInteractiveConsolePromptsForPhpVersionAndExplainsRuntime(): void
+    {
+        $this->tester->setInputs(['x86_64', '84']);
+        $this->tester->execute(['--console' => true, '--region' => 'us-east-1'], ['capture_stderr_separately' => true]);
+
+        $this->assertSame(
+            'arn:aws:lambda:us-east-1:534081306603:layer:php-84:' . self::layerVersion('php-84', 'us-east-1'),
+            self::lastLine($this->tester->getDisplay()),
+        );
+        $this->assertStringContainsString('BREF_RUNTIME=Bref\ConsoleRuntime\Main', self::flatten($this->tester->getErrorOutput()));
+    }
+
+    public function testInteractiveBareConsoleLayerPromptsForPhpVersion(): void
+    {
+        $this->tester->setInputs(['x86_64', '83']);
+        $this->tester->execute(['layer' => 'console', '--region' => 'us-east-1'], ['capture_stderr_separately' => true]);
+
+        $this->assertSame(
+            'arn:aws:lambda:us-east-1:534081306603:layer:php-83:' . self::layerVersion('php-83', 'us-east-1'),
+            self::lastLine($this->tester->getDisplay()),
+        );
+        $this->assertStringContainsString('BREF_RUNTIME=Bref\ConsoleRuntime\Main', self::flatten($this->tester->getErrorOutput()));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function runtimeSuffixedLayers(): iterable
+    {
+        yield 'fpm' => ['php-84-fpm', 'php-84', 'Bref\FpmRuntime\Main'];
+        yield 'arm fpm' => ['arm-php-84-fpm', 'arm-php-84', 'Bref\FpmRuntime\Main'];
+        yield 'console' => ['php-83-console', 'php-83', 'Bref\ConsoleRuntime\Main'];
+        yield 'arm console' => ['arm-php-83-console', 'arm-php-83', 'Bref\ConsoleRuntime\Main'];
+    }
+
+    #[DataProvider('runtimeSuffixedLayers')]
+    public function testRuntimeSuffixedLayerResolvesToBaseLayer(string $given, string $layer, string $runtime): void
+    {
+        $this->tester->execute(
+            ['layer' => $given, 'version' => '42', '--region' => 'eu-west-1'],
+            ['interactive' => false, 'capture_stderr_separately' => true],
+        );
+
+        $this->assertSame("arn:aws:lambda:eu-west-1:534081306603:layer:$layer:42", trim($this->tester->getDisplay()));
+        $this->assertStringContainsString("BREF_RUNTIME=$runtime", self::flatten($this->tester->getErrorOutput()));
+    }
+
+    public function testPlainLayerPrintsNoRuntimeNote(): void
+    {
+        $this->tester->execute(
+            ['layer' => 'php-84', 'version' => '42', '--region' => 'eu-west-1'],
+            ['interactive' => false, 'capture_stderr_separately' => true],
+        );
+
+        $this->assertSame('', $this->tester->getErrorOutput());
+    }
+
+    public function testNonInteractiveBareConsoleLayerIsRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Bref 3');
+
+        $this->tester->execute(
+            ['layer' => 'console', 'version' => '42', '--region' => 'eu-west-1'],
+            ['interactive' => false],
+        );
+    }
+
+    public function testFpmAndConsoleTogetherAreRejected(): void
+    {
+        $this->expectException(InvalidOptionException::class);
+
+        $this->tester->execute(
+            ['layer' => 'php-84', 'version' => '42', '--region' => 'eu-west-1', '--fpm' => true, '--console' => true],
+            ['interactive' => false],
+        );
+    }
+
     private static function layerVersion(string $layer, string $region): string
     {
         $file = InstalledVersions::getInstallPath('bref/bref') . '/layers.json';
@@ -116,5 +207,13 @@ class BrefLayersArnCommandTest extends TestCase
         $lines = array_filter(array_map('trim', explode("\n", $display)));
 
         return (string) end($lines);
+    }
+
+    /**
+     * SymfonyStyle wraps notes; join lines so assertions don't depend on terminal width.
+     */
+    private static function flatten(string $output): string
+    {
+        return (string) preg_replace('/\s*\n\s*(?:!\s*)?/', '', $output);
     }
 }

@@ -18,6 +18,18 @@ use Composer\Command\BaseCommand;
 
 class BrefLayersArnCommand extends BaseCommand
 {
+    private const RUNTIMES = [
+        'fpm' => 'Bref\\FpmRuntime\\Main',
+        'console' => 'Bref\\ConsoleRuntime\\Main',
+    ];
+
+    /**
+     * Bref 3 has one layer per PHP version; FPM and console are selected with BREF_RUNTIME.
+     *
+     * @var 'fpm'|'console'|null
+     */
+    private ?string $runtime = null;
+
     public function __construct(private readonly Sdk $sdk)
     {
         parent::__construct();
@@ -37,6 +49,28 @@ class BrefLayersArnCommand extends BaseCommand
         ;
     }
 
+    protected function initialize(InputInterface $input, OutputInterface $output): void
+    {
+        $fpm = $input->getOption('fpm') === true;
+        $console = $input->getOption('console') === true;
+        if ($fpm && $console) {
+            throw new InvalidOptionException('The "--fpm" and "--console" options cannot be combined.');
+        }
+        $this->runtime = $fpm ? 'fpm' : ($console ? 'console' : null);
+
+        $layer = self::optionalString($input->getArgument('layer'));
+        if ($layer !== null && preg_match('#^((?:arm-)?php-\d+)-(fpm|console)$#', $layer, $matches)) {
+            $this->runtime ??= $matches[2] === 'fpm' ? 'fpm' : 'console';
+            $input->setArgument('layer', $matches[1]);
+        } elseif ($layer === 'console') {
+            if (!$input->isInteractive()) {
+                throw new InvalidArgumentException('Bref 3 has no separate "console" layer: pass the PHP layer (e.g. "php-84") with --console.');
+            }
+            $this->runtime ??= 'console';
+            $input->setArgument('layer', null);
+        }
+    }
+
     protected function interact(InputInterface $input, OutputInterface $output): void
     {
         $io = new SymfonyStyle($input, $output);
@@ -47,10 +81,6 @@ class BrefLayersArnCommand extends BaseCommand
         );
 
         $layer = self::optionalString($input->getArgument('layer'));
-        if ($layer === null && $input->getOption('console')) {
-            $layer = 'console';
-            $input->setArgument('layer', $layer);
-        }
 
         if ($layer === null) {
             $versions = array_filter(array_values(array_unique(array_filter(array_map(
@@ -66,7 +96,6 @@ class BrefLayersArnCommand extends BaseCommand
             $layer = $architecture === 'arm64' ? 'arm-' : '';
             $layer .= 'php-';
             $layer .= self::answer($io->choice('Select the PHP version', $versions, default: '83'));
-            $layer .= $input->getOption('fpm') ? '-fpm' : '';
             $input->setArgument('layer', $layer);
         }
 
@@ -107,6 +136,14 @@ class BrefLayersArnCommand extends BaseCommand
             'account_id' => '534081306603',
             'resource' => 'layer:' . $layer . ':' . $version,
         ]));
+
+        if ($this->runtime !== null) {
+            $io->getErrorStyle()->note(sprintf(
+                'Bref 3 runs %s from the base PHP layer. Set BREF_RUNTIME=%s on the function.',
+                $this->runtime === 'fpm' ? 'PHP-FPM' : 'console commands',
+                self::RUNTIMES[$this->runtime],
+            ));
+        }
 
         return Command::SUCCESS;
     }
