@@ -51,6 +51,8 @@ class BrefLayersArnCommand extends BaseCommand
 
     protected function initialize(InputInterface $input, OutputInterface $output): void
     {
+        parent::initialize($input, $output);
+
         $fpm = $input->getOption('fpm') === true;
         $console = $input->getOption('console') === true;
         if ($fpm && $console) {

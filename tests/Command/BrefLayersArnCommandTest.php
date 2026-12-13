@@ -6,6 +6,8 @@ use Aws\Sdk;
 use Bangpound\Bref\Bridge\Command\BrefLayersArnCommand;
 use Composer\Console\Application;
 use Composer\InstalledVersions;
+use Composer\Plugin\PluginEvents;
+use Composer\Plugin\PreCommandRunEvent;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -19,10 +21,13 @@ class BrefLayersArnCommandTest extends TestCase
 {
     private CommandTester $tester;
 
+    private Application $application;
+
     protected function setUp(): void
     {
         $command = new BrefLayersArnCommand(new Sdk(['region' => 'eu-west-1']));
-        $command->setApplication(new Application());
+        $this->application = new Application();
+        $command->setApplication($this->application);
         $this->tester = new CommandTester($command);
     }
 
@@ -189,6 +194,25 @@ class BrefLayersArnCommandTest extends TestCase
             ['layer' => 'php-84', 'version' => '42', '--region' => 'eu-west-1', '--fpm' => true, '--console' => true],
             ['interactive' => false],
         );
+    }
+
+    public function testComposerPreCommandRunEventIsDispatched(): void
+    {
+        $dispatched = [];
+        $composer = $this->application->getComposer();
+        $composer->getEventDispatcher()->addListener(
+            PluginEvents::PRE_COMMAND_RUN,
+            static function (PreCommandRunEvent $event) use (&$dispatched): void {
+                $dispatched[] = $event->getCommand();
+            },
+        );
+
+        $this->tester->execute(
+            ['layer' => 'php-84', 'version' => '42', '--region' => 'eu-west-1'],
+            ['interactive' => false],
+        );
+
+        $this->assertSame(['bref:layers:arn'], $dispatched);
     }
 
     private static function layerVersion(string $layer, string $region): string
